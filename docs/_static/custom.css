@@ -1,25 +1,48 @@
-/* Custom CSS for FujiSampler documentation */
-
+/* Keep the white logo background separate from the mobile navigation bar. */
 .wy-side-nav-search {
     background-color: #ffffff;
+    padding-top: 0.35rem;
 }
 
 .wy-side-nav-search > a {
-    font-size: 0;
-}
-
-.wy-side-nav-search > a .icon-home:before {
-    content: none;
+    margin-bottom: 0.25rem;
 }
 
 .wy-side-nav-search > a img.logo {
-    display: block;
+    max-width: 155px;
 }
 
-.wy-side-nav-search > div.version {
-    display: none;
+/* The theme's dark expand icon is hard to see on a collapsed entry. */
+.wy-menu-vertical li:not(.current) > a button.toctree-expand {
+    color: inherit;
+}
+
+/* Keep the preceding sections visible when the theme scrolls to a page. */
+.wy-menu-vertical li.toctree-l1 > a {
+    scroll-margin-top: 65vh;
 }
 
 .wy-side-nav-search .switch-menus {
     display: none;
+}
+
+/* Let descriptions wrap on narrow screens. */
+.wy-table-responsive table.api-links td + td,
+.wy-table-responsive table.method-comparison :is(th, td) {
+    white-space: normal;
+}
+
+@media (max-width: 768px) {
+    .wy-table-responsive table.method-comparison :is(th, td) {
+        padding: 0.5em;
+    }
+
+    html.writer-html5 .rst-content dl.field-list {
+        display: block;
+    }
+
+    .rst-content dl.py code .pre {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
