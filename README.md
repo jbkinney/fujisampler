@@ -62,7 +62,8 @@ the convex hull. The sampler tests membership in the original polygon.
 
 ## Documentation
 
-The [Quickstart](docs/usage/quickstart.ipynb) introduces all three samplers.
+The [Quickstart](docs/usage/quickstart.ipynb) shows how to draw a first library.
+[Choosing a sampling method](docs/guide/choosing-a-method.rst) compares all three samplers.
 The [lac promoter](docs/usage/lac.ipynb) and [GB1](docs/usage/gb1.ipynb)
 tutorials use the bundled data.
 
