@@ -10,11 +10,11 @@ Start with the object you want to create or inspect.
    :widths: auto
 
    * - :ref:`landscape`
-     - Specify a model and score sequences.
+     - Specify a model and calculate trait values.
    * - :ref:`sampler-reference`
      - Choose a distribution and draw a library.
    * - :ref:`library-reference`
-     - Find the sequences and scores for each draw.
+     - Access sampled sequences and their trait values.
    * - :ref:`example-data`
      - Load the bundled *lac* and GB1 models.
 
@@ -23,9 +23,9 @@ Start with the object you want to create or inspect.
 Landscapes
 ----------
 
-An additive model scores a sequence by summing the contributions of
-its symbols. The :doc:`Quickstart <usage/quickstart>` shows how to
-evaluate a sequence with the bundled *lac* model.
+:doc:`guide/additive-landscapes` shows how to construct a landscape from
+a table of coefficients. The :doc:`Quickstart <usage/quickstart>` shows
+how to predict promoter activity with the bundled *lac* model.
 
 .. autoclass:: fujisampler.Landscape
     :members: levels, names, assemble, evaluate, contains, boundary, mean, density, log_density, beta, sigma, covariance, optimal_target, place_targets, mean_constrained_sampler, region_constrained_sampler, region_spanning_sampler
@@ -65,7 +65,7 @@ Sampler classes
 .. note::
 
    The exact reshaping described below assumes a uniform starting
-   distribution of scores. In practice, region-spanning sampling is
+   distribution of trait values. In practice, region-spanning sampling is
    approximately uniform. The final distribution is proportional to the
    starting distribution times ``acceptance_prob``. For example, accepting
    every draw with probability 0.5 leaves any unevenness unchanged.
@@ -78,8 +78,8 @@ Sampler classes
 Library
 -------
 
-Each row of ``library.phi`` gives the score or scores for the corresponding
-entry in ``library.sequences``. Repeated draws retain their own rows.
+Each entry in ``library.phi`` gives the trait values of the corresponding
+sequence in ``library.sequences``. Repeated draws retain their own entries.
 
 .. autoclass:: fujisampler.Library
     :members:

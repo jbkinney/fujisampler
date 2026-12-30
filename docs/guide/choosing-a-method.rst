@@ -1,258 +1,281 @@
 Choosing a sampling method
 ==========================
 
-Suppose we want every *lac* promoter in our library to have an activity
-score between 5 and 7. We generated two libraries of 10,000 promoters
-each. In one library, just **11** scored 6 or higher. In the other,
-**5,034** did.
+The *lac* model predicts promoter activity for any 75-base DNA sequence.
+Activities are expressed as Z-scores relative to uniformly random sequences.
+We use this model to generate three types of libraries. The
+**mean-constrained library** has a target mean activity of 6. The other
+two libraries contain only sequences with activities between 5 and 7.
+For the **region-constrained library**, we draw uniformly from all
+eligible sequences. In the **region-spanning library**, activities are
+distributed approximately uniformly across the interval.
 
-Both libraries satisfied our request. To decide which one we want, we
-need to ask what should be equally likely.
+:download:`Download the Python script <choosing_a_method.py>` to reproduce
+the libraries and plots.
 
-.. _mean-or-interval:
 .. _does-the-mean-matter-or-must-every-draw-qualify:
+.. _mean-or-interval:
+.. _why-do-the-methods-differ:
+.. _a-mean-and-an-interval:
+.. _how-the-methods-work:
 
-A mean and an interval
-----------------------
+Mean-constrained sampling
+-------------------------
 
-In the :doc:`Quickstart </usage/quickstart>`, we asked for a mean score of 6.
-Let's repeat that example using the same additive model and random seed.
-You can :download:`download the Python script <choosing_a_method.py>`
-to reproduce all three libraries and the figures on this page.
+We start with the library from the :doc:`Quickstart </usage/quickstart>`.
 
 .. literalinclude:: choosing_a_method.py
    :language: python
-   :start-after: # Use the Quickstart model and target.
-   :end-before: # Give each eligible sequence equal probability.
+   :start-after: # Mean-constrained library
+   :end-before: # Filter diagnostic
 
-The mean of the sampling distribution is 6. The mean of these 10,000
-draws was 5.988. The array ``mean_library.phi`` contains the individual
-activity scores, in Z units.
+.. code-block:: text
+
+   Mean activity = 5.988
 
 .. figure:: figures/lac-mean.png
-   :width: 100%
-   :alt: A histogram centered near 6, with 681 draws below 5 and 472 above 7.
+   :alt: Promoter activities center on 6 and extend beyond both ends of the interval from 5 to 7.
 
-   **Mean-constrained sampling.** The dashed line marks the target mean.
-   The shaded interval from 5 to 7 is shown for comparison.
+   The dotted line marks the target mean. Some of the 10,000 draws fall
+   outside the shaded interval [5, 7].
 
-We got 1,153 scores outside the interval because we constrained only the
-mean. If we want every draw to fall inside the interval, we need to
-specify a **region**. For one trait, a region is a closed interval.
+.. _tilting:
+.. _exponential-tilting:
+.. _maximum-entropy:
+
+Maximum entropy and exponential tilting
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We quantify sequence diversity using the **Shannon entropy** of the
+sequence distribution,
+
+.. math::
+
+   H[p] = -\sum_s p(s)\ln p(s),
+
+where :math:`p(s)` is the probability of drawing sequence :math:`s`.
+We use natural logarithms, so entropy is measured in nats. In the
+absence of constraints, entropy is maximized when all sequences are
+equally likely.
+
+Let :math:`\phi(s)` denote the trait value of sequence :math:`s`.
+For a target mean :math:`\phi^*` in the interior of the accessible range,
+the unique maximum-entropy distribution takes the exponentially tilted form
+
+.. math::
+
+   p_{\beta^*}(s) \propto e^{\beta^*\phi(s)}, \qquad
+   \mathbb{E}_{\beta^*}[\phi(s)] = \phi^*.
+
+FujiSampler uses convex optimization to find the tilt :math:`\beta^*`
+that gives the requested mean. A positive tilt favors larger trait
+values and a negative tilt favors smaller ones. For an additive model,
+the distribution
+:ref:`factorizes across positions <factorization>`. Once the tilt is
+known, we can draw each base independently.
 
 .. _what-should-be-uniform:
+.. _from-sequences-to-scores:
+.. _from-sequences-to-trait-values:
+.. _tilting-example:
 
-What should be uniform?
------------------------
+Exponential tilting in sequence and trait space
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Consider four sequences of length two. Each X contributes 0 to the score
-and each Y contributes 1. Suppose all four sequences are eligible.
-The last two columns give the probability of drawing each sequence.
+Consider the 16 binary sequences of length four with trait
 
-.. list-table::
-   :header-rows: 1
-   :class: method-comparison
+.. math::
 
-   * - Sequence
-     - Score
-     - Uniform sequences
-     - Uniform scores
-   * - XX
-     - 0
-     - 1/4
-     - 1/3
-   * - XY
-     - 1
-     - 1/4
-     - 1/6
-   * - YX
-     - 1
-     - 1/4
-     - 1/6
-   * - YY
-     - 2
-     - 1/4
-     - 1/3
+   \phi(s) = s_1 + s_2 + s_3 + s_4.
 
-**Uniform sequences.** Choose one of the four sequences at random.
-There are two ways to get a score of 1, XY and YX. Together they
-account for half the draws on average. Each of the other scores occurs
-only a quarter of the time.
+To obtain the trait distribution, we sum the probabilities of
+sequences with the same trait value :math:`v`.
 
-**Uniform scores.** Imagine choosing a score first, giving 0, 1 and 2
-equal probability. If we choose 1, flip a fair coin to decide between
-XY and YX. The probability of drawing XY is 1/3 × 1/2 = 1/6, as is the
-probability of drawing YX. A sequence with score 0 or 2
-is now twice as likely as either sequence with score 1.
+.. math::
 
-Both distributions have mean 1. We could even get the same mean by
-drawing only XY and YX. Of all distributions with this mean, drawing
-uniformly from all four sequences gives the highest **sequence entropy**.
+   \Pr_\beta(\phi=v) = \sum_{s:\,\phi(s)=v} p_\beta(s).
 
-Two libraries in the same interval
-----------------------------------
+Move the slider to set the target mean. The fitted tilt :math:`\beta^*`
+gives the maximum-entropy sequence distribution with that mean. Each
+sequence has probability proportional to its tilt weight,
+:math:`e^{\beta^*\phi(s)}`. The lower plot stacks the bars from the
+upper plot by trait value.
 
-For the *lac* model, many more sequences score near 5 than near 7.
-The number of sequences per unit of score is called the **genotypic
-density**. The :doc:`lac promoter tutorial </usage/lac>` shows how
-much this density varies across the full range of activity scores.
+.. include:: tilt.inc
+
+At zero tilt, all 16 sequences are equally likely. A trait value of 2
+is six times as likely as 0 because six sequences have :math:`\phi=2`
+and only one has :math:`\phi=0`. As the target mean moves away from 2,
+sequence entropy decreases, but sequences with the same trait value
+remain equally likely.
+
+.. _two-libraries-in-the-same-interval:
 
 Region-constrained sampling
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+---------------------------
 
-Give every sequence whose score lies in [5, 7] the same probability.
-This maximizes sequence entropy when the only requirement is that every
-score lie in the interval. Since so many more sequences score near 5,
-we expect most draws to come from that end of the interval.
+Suppose we want every sequence in the library to have a predicted
+activity between 5 and 7.
+One option is to filter the library with target mean 6.
 
 .. literalinclude:: choosing_a_method.py
    :language: python
-   :start-after: # Give each eligible sequence equal probability.
-   :end-before: # Spread scores across the same interval.
+   :start-after: # Filter diagnostic
+   :end-before: # Region-constrained library
+
+.. code-block:: text
+
+   Draws retained by filtering = 8,847
+
+Filtering leaves the relative probabilities of sequences within the
+interval unchanged. In this example, the positive tilt still favors
+sequences with higher predicted activities.
+
+.. _removing-the-tilt:
+
+Removing the tilt
+~~~~~~~~~~~~~~~~~
+
+We would like to sample uniformly from all sequences with predicted
+activities between 5 and 7. In principle, we could simply generate
+uniformly random DNA sequences and retain those with activities in
+this interval. However, very few random sequences have activities
+above 5.
+
+FujiSampler instead draws sequences from a mean-constrained distribution
+with target :math:`\phi^*=5` and corresponding tilt :math:`\beta^*`.
+Sequences outside the interval are discarded. Those within the interval
+are retained with probability
+
+.. math::
+
+   P_{\mathrm{accept}}(s) = e^{\beta^*(\phi^*-\phi(s))}.
+
+This second filtering step cancels the exponential tilt factor
+:math:`e^{\beta^*\phi(s)}`, giving every sequence in the interval equal
+probability. Since :math:`\beta^*>0`, choosing the lower endpoint as the
+target ensures that the acceptance probability is at most one throughout
+the interval.
+
+.. literalinclude:: choosing_a_method.py
+   :language: python
+   :start-after: # Region-constrained library
+   :end-before: # Region-spanning library
+
+.. code-block:: text
+
+   Proposal mean = 5.00
+   Mean activity = 5.170
+
+.. figure:: figures/lac-correction.png
+   :alt: After removing the tilt, activities concentrate near 5, even though every eligible sequence has the same probability.
+
+   Estimated activity densities for a single proposal mean of 5. Each
+   panel has unit area and its own vertical scale. Shading marks [5, 7].
+
+The mean activity is close to the lower limit because the
+:ref:`genotypic density </usage/lac.ipynb#genotypic-density>`, or number
+of sequences per unit of activity, is much higher near 5 than near 7.
 
 Region-spanning sampling
-~~~~~~~~~~~~~~~~~~~~~~~~
+------------------------
 
-Now aim for roughly equal numbers of scores in equal parts of [5, 7].
-To do this, FujiSampler has to give more probability to individual
-sequences in parts of the interval where there are fewer to choose from.
-
-.. literalinclude:: choosing_a_method.py
-   :language: python
-   :start-after: # Spread scores across the same interval.
-   :end-before: # Check the number returned before summarizing the scores.
-
-The adaptive grid placed six target means across the interval.
-With ``relative_spacing=0.5``, each step is half the standard deviation
-of the scores under mean-constrained sampling at the current target.
-We choose the histogram bins independently of this
-:meth:`target placement <fujisampler.Landscape.place_targets>`.
-
-Check the returned draws
-~~~~~~~~~~~~~~~~~~~~~~~~
-
-We allowed 30 seconds for each region sampler to draw the library.
-The sampler checks the time after each batch and can return fewer draws
-than requested. Check the library size before interpreting the scores.
+Although every eligible sequence is equally likely under region-constrained
+sampling, most sampled sequences have activities near 5. To obtain
+approximately uniform coverage of the interval [5, 7], FujiSampler draws
+sequences from a mixture of tilted distributions with different target
+means and retains only those with activities in the interval.
 
 .. literalinclude:: choosing_a_method.py
    :language: python
-   :start-after: # Check the number returned before summarizing the scores.
-   :end-before: # Compare equal-width bins and the upper half.
+   :start-after: # Region-spanning library
+   :end-before: # Check the libraries
 
-.. list-table::
-   :header-rows: 1
-   :class: method-comparison
+.. code-block:: text
 
-   * - Method
-     - Draws
-     - In [5, 7]
-     - Mean
-   * - Mean-constrained
-     - 10,000
-     - 8,847
-     - 5.988
-   * - Region-constrained
-     - 10,000
-     - 10,000
-     - 5.170
-   * - Region-spanning
-     - 10,000
-     - 10,000
-     - 6.013
+   Targets placed = 6
+   Positive weights = 3
 
-Every score in both region libraries fell inside [5, 7]. To see where
-the scores fell, divide the interval into ten equal bins. The last five
-bins contain all scores from 6 through 7.
+Only three of the six components contribute to the mixture.
 
-.. literalinclude:: choosing_a_method.py
-   :language: python
-   :start-after: # Compare equal-width bins and the upper half.
-   :end-before: # Plot the mean-constrained library on its full range.
+.. _tilted-mixtures:
 
-.. figure:: figures/lac-region.png
-   :name: region-comparison
-   :width: 100%
-   :alt: The upper half of the interval contains 11 region-constrained draws and 5,034 region-spanning draws.
+Mixtures of tilted distributions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-   **Two libraries of 10,000 promoters in [5, 7].** Each bar
-   counts draws in a bin 0.2 Z units wide. Both panels use the same axes.
-   The shaded half of each panel covers scores from 6 to 7.
+FujiSampler chooses a component :math:`m` with probability :math:`q_m`,
+then draws a sequence from that component. If :math:`p_m(\phi)` is the
+trait density of component :math:`m`, the proposal density is
 
-With **region-constrained sampling**, 6,820 draws fell in the first bin
-alone, from 5 up to 5.2. Just 11 reached the upper half of the interval.
-The last three bins were empty. An empty bin in a sample of this size
-does not mean that no sequence can have a score there.
+.. math::
 
-With **region-spanning sampling**, 5,034 draws reached the upper half.
-A uniform score distribution would give an average of 1,000 draws per
-bin. We observed 824 in the first bin, 984 in the last and as many as
-1,084 in an interior bin. The coverage is approximate. Both the sampling
-distribution and variation from one finite sample to the next affect
-these counts.
+   p_{\mathrm{mix}}(\phi) = \sum_m q_m \, p_m(\phi).
+
+Retaining only sequences with activities between 5 and 7 preserves the
+shape of this density within the interval and renormalizes it to unit area.
+
+Adaptive placement puts target means closer together where the trait
+distributions are narrower. Because the component distributions differ in
+width and the target means are unevenly spaced, assigning equal weights
+generally produces uneven coverage. FujiSampler fits the mixture weights
+so that the estimated mixture density is approximately the same at each
+target mean.
+
+.. figure:: figures/lac-mixture.png
+   :alt: The weighted contributions of three tilted distributions add to a flatter curve in the interval when the weights are fitted.
+
+   The same three components with equal weights (left) and fitted weights
+   (right). Colors show the weighted activity densities. The dark curve
+   shows their sum before restricting draws to the shaded interval.
+
+Coverage is approximate. Because the probability of drawing a sequence
+depends only on its trait value, the sequence distribution has maximum
+entropy given the resulting trait distribution.
 
 .. _which-method-answers-my-question:
+.. _region-comparison:
+.. _comparison:
+.. _choosing-by-objective:
+.. _check-the-returned-draws:
 
-Choosing by objective
----------------------
+Comparison of sampling methods
+------------------------------
 
-Use mean-constrained sampling if you want a mean of 6 and can accept
-scores outside [5, 7]. To study a typical promoter among those scoring
-between 5 and 7, use region-constrained sampling. To compare promoters
-across that activity range, region-spanning sampling gives you many more
-examples at the high end.
+.. figure:: figures/lac-region.png
+   :alt: Filtering retains the central peak, uniform sequence sampling favors the low end, and region-spanning sampling covers the activity interval nearly evenly.
+
+   Activity distributions within [5, 7] using 40 equal bins and unit area.
+   The left panel shows only the 8,847 in-range draws from the original
+   mean-constrained library. Each other panel shows 10,000 draws. Dotted
+   lines mark contributing proposal means. The middle panel uses a different
+   vertical scale.
+
+About half the draws had predicted activities of 6 or higher in both the
+filtered and region-spanning libraries. The filtered draws clustered
+near 6, whereas the region-spanning draws covered the interval more
+evenly. Under uniform sampling of eligible sequences, only 11 of 10,000
+draws reached 6.
 
 .. list-table::
-   :header-rows: 1
    :class: method-comparison
+   :header-rows: 1
 
    * - Method
-     - Specify
-     - Traits
-     - Check
-   * - :meth:`Mean-constrained <fujisampler.Landscape.mean_constrained_sampler>`
-     - ``target``
-     - One or more
-     - Sample mean of each trait
-   * - :meth:`Region-constrained <fujisampler.Landscape.region_constrained_sampler>`
-     - ``region``
-     - One or two
-     - Membership in the region
-   * - :meth:`Region-spanning <fujisampler.Landscape.region_spanning_sampler>`
-     - ``region`` and placement
-     - One or two
-     - Membership and coverage
+     - What to specify
+     - Result
+   * - Mean-constrained
+     - Target mean
+     - The expected trait value equals the target. Individual values vary.
+   * - Region-constrained
+     - Allowed region
+     - Every eligible sequence has equal probability.
+   * - Region-spanning
+     - Region to cover
+     - Trait values are spread approximately evenly across the region.
 
-For one trait, ``target`` is a number. For several traits, give one mean
-per trait in model order. For two traits, a region is a polygon.
-The :doc:`GB1 tutorial </usage/gb1>` shows how to specify a rectangle
-and check both scores. A histogram of scores alone cannot
-establish that individual sequences were equally likely.
+See :doc:`targets-and-regions` to specify a sampling request and
+:doc:`sampled-libraries` to check the returned draws.
 
-.. _why-do-the-methods-differ:
-
-How the methods work
---------------------
-
-**Optional.** Mean-constrained sampling maximizes sequence entropy at
-the requested mean. For a single trait, let φ(*s*) be the additive
-score of a sequence *s*. Its probability has the form
-
-   *p*\ :sub:`β`\ (*s*) ∝ exp[β φ(*s*)].
-
-The **tilt** β controls how strongly the sampler favors higher or lower
-scores. FujiSampler chooses β to give the requested mean. Because the
-score is a sum, the exponential factors into a product. We can therefore
-choose the symbol at each position independently.
-
-For **region-constrained sampling**, FujiSampler first draws from a
-tilted distribution. It discards draws outside the region and applies a
-second filter inside the region to cancel the tilt. Simply discarding
-the tails of the Quickstart library would leave the tilt in place.
-
-For **region-spanning sampling**, FujiSampler mixes several tilted
-distributions and chooses their weights to make the score distribution
-approximately uniform. It keeps only draws in the region. Sequences
-with the same score remain equally likely. This maximizes Shannon
-entropy over sequences for the score distribution actually achieved.
-As with the other methods, the same sequence can be drawn more than once.
+The :doc:`lac promoter tutorial </usage/lac>` explores the entire activity
+range. In :doc:`Protein GB1 </usage/gb1>`, a region specifies combinations
+of binding and folding energies.
