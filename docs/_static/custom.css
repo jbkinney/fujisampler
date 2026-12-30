@@ -46,3 +46,180 @@
         overflow-wrap: anywhere;
     }
 }
+
+/* Keep printed results next to their examples, as in the notebooks. */
+.rst-content .highlight-python + .highlight-text {
+    margin-top: -1.1em;
+    border: 0;
+}
+.rst-content .highlight-python + .highlight-text pre {
+    background: white;
+    border-left: 3px solid #d8e1e8;
+}
+
+/* Preserve the column order and highlight only wild-type coefficients. */
+.rst-content .wy-table-responsive table.docutils.coefficients tbody tr:nth-child(n) td {
+    background-color: white;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.coefficients strong {
+    color: #075849;
+    background: #dff2ec;
+    padding: .15em;
+}
+.rst-content figcaption p {
+    font-size: 0.94rem;
+    line-height: 1.5;
+}
+details.plot-code {
+    margin: 0 0 1rem;
+}
+details.plot-code summary {
+    cursor: pointer;
+    color: #22638c;
+    margin-bottom: .5rem;
+}
+
+/* Exponential tilting in sequence and trait space. */
+#tilt-demo {
+    container-type: inline-size;
+    border: 1px solid #cfdbdf;
+    margin: 1.3rem 0;
+    color: #1d3646;
+    background: white;
+    font-variant-numeric: tabular-nums;
+    break-inside: avoid;
+}
+#tilt-demo .controls {
+    display: flex;
+    align-items: center;
+    background: #f2f7f7;
+    border-bottom: 1px solid #d3e1e2;
+    gap: 14px;
+    padding: 12px;
+    font-size: 15px;
+}
+#tilt-demo .statistics {
+    display: flex;
+    gap: 18px;
+    justify-content: space-between;
+}
+#tilt-demo label, #tilt-demo .statistics span { white-space: nowrap; }
+#tilt-demo label { font-weight: 600; margin: 0; }
+#tilt-demo output {
+    font-weight: bold;
+    color: #086564;
+    display: inline-block;
+    text-align: right;
+    min-width: 2.25em;
+}
+#tilt-demo #tilt-beta { min-width: 2.7em; }
+#tilt-mean {
+    min-width: 90px;
+    width: 100%;
+    flex: 1;
+    accent-color: #116b6a;
+    cursor: pointer;
+    height: 24px;
+    margin: 0;
+}
+#tilt-demo button {
+    font: inherit;
+    padding: 3px 11px;
+    background: white;
+    border: 1px solid #acc5c9;
+    color: #144f5b;
+    border-radius: 3px;
+    cursor: pointer;
+}
+#tilt-demo button:hover { border-color: #116b6a; }
+#tilt-demo :focus-visible { outline: 2px solid #28658e; outline-offset: 2px; }
+#tilt-chart { width: 100%; display: block; overflow: visible; }
+#tilt-chart text { fill: #233c4e; pointer-events: none; }
+#tilt-chart .heading { font-weight: 650; }
+#tilt-chart .tick { fill: #435d6b; }
+#tilt-chart .mean { fill: #9c4216; }
+#tilt-chart .mean-line { stroke: #ac4b19; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#tilt-chart .axis { stroke: #92aab4; }
+#tilt-chart .grid { stroke: #e1e9ec; }
+#tilt-chart .bar { fill: #116c6b; }
+#tilt-chart .divide { stroke: white; stroke-width: 1.1; pointer-events: none; }
+#tilt-chart .selected { fill: #e9f4f3; }
+#tilt-chart .result {
+    fill: #0f5d5c;
+    font-weight: 650;
+    paint-order: stroke;
+    stroke: white;
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+#tilt-chart .count { font-weight: 600; fill: #415966; }
+#tilt-chart .hit { fill: transparent; cursor: pointer; }
+#tilt-chart .column:focus-visible { outline: none; }
+#tilt-chart .column:focus-visible .hit { stroke: #2a698d; stroke-width: 1.5; stroke-dasharray: 4 3; }
+#tilt-chart .outline { fill: none; stroke: #b04c1a; stroke-width: 2; pointer-events: none; }
+#tilt-detail {
+    margin: 0 15px;
+    padding: 9px 8px 8px;
+    background: #e9f4f3;
+    font-size: 14px;
+    text-align: center;
+    line-height: 1.45;
+}
+#tilt-names {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px 7px;
+    margin-top: 4px;
+}
+#tilt-names button {
+    color: #124d50;
+    font: 14px/1.35 Consolas, monospace;
+    padding: 1px 7px;
+    border-color: #cadfdd;
+}
+#tilt-names button.active, #tilt-names button:focus-visible {
+    border-color: #ad4c1b;
+    box-shadow: 0 0 0 1px #ad4c1b;
+}
+#tilt-hint { text-align: center; font-size: 13px; color: #4a6070; margin: 7px 10px 11px; }
+#tilt-fallback { margin: 1rem; }
+@container (max-width: 675px) {
+    #tilt-demo .controls {
+        padding: 9px 10px 6px;
+        justify-content: space-between;
+        gap: 7px;
+        flex-wrap: wrap;
+        font-size: 14px;
+    }
+    #tilt-mean { min-width: 50px; }
+    #tilt-demo .statistics { order: 3; flex-basis: 100%; gap: 4px; flex-wrap: wrap; }
+    #tilt-demo .controls button { padding: 3px 9px; }
+    #tilt-detail { margin: 0 6px; padding: 8px 3px; font-size: 13px; }
+    #tilt-hint { font-size: 12px; }
+    #tilt-names { gap: 3px 5px; }
+    #tilt-names button { font-size: 13px; padding: 4px; }
+}
+@container (max-width: 300px) {
+    #tilt-demo .controls { font-size: 13px; gap: 3px; padding-inline: 5px; }
+    #tilt-names { gap: 3px 2px; }
+    #tilt-names button { font-size: 12px; }
+    #tilt-detail { font-size: 12px; }
+}
+@media print {
+    #tilt-demo { print-color-adjust: exact; }
+    #tilt-hint, #tilt-mean, #tilt-reset { display: none; }
+    #tilt-demo .controls { justify-content: space-between; }
+    details.plot-code:not([open]) { display: none; }
+    .rst-content :is(figure, .nboutput, .nbinput, .highlight) { break-inside: avoid; }
+    .rst-content :is(h2, h3) { break-after: avoid; }
+}
+
+@media (max-width: 540px) {
+    .rst-content .wy-table-responsive table.coefficients :is(td, th) {
+        font-size: clamp(10px, 3vw, 14px);
+        padding: .5em .33em;
+    }
+}
